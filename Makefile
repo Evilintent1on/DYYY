@@ -81,16 +81,27 @@ DYYY_FILES = DYYY.xm \
 	Sources/Features/DYYYFeedTagHooks.m \
 	Sources/Features/DYYYExactInteractionCountHooks.m \
 	Sources/Hooking/DYYYRuntimeHookInstaller.m \
-	Sources/Hooking/DYYYHookManager.m
+	Sources/Hooking/DYYYHookManager.m \
+	Sources/AMZZ/Core/DYLikeCore.m \
+	Sources/AMZZ/UI/DYLikePrompt.m \
+	Sources/AMZZ/Settings/DYLikeSettings.m \
+	Sources/AMZZ/Hooks/DYLikeHooks.m \
+	Sources/AMZZ/Hooks/DYProfileTabs.m \
+	Sources/AMZZ/Hooks/DYShareMenu.m
 DYYY_CFLAGS = -fobjc-arc -w \
 	-I$(THEOS_PROJECT_DIR)/Sources/Core \
 	-I$(THEOS_PROJECT_DIR)/Sources/Settings \
 	-I$(THEOS_PROJECT_DIR)/Sources/UI \
 	-I$(THEOS_PROJECT_DIR)/Sources/Media \
 	-I$(THEOS_PROJECT_DIR)/Sources/Features \
-	-I$(THEOS_PROJECT_DIR)/Sources/Hooking
+	-I$(THEOS_PROJECT_DIR)/Sources/Hooking \
+	-I$(THEOS_PROJECT_DIR)/Sources/AMZZ/Core \
+	-I$(THEOS_PROJECT_DIR)/Sources/AMZZ/UI \
+	-I$(THEOS_PROJECT_DIR)/Sources/AMZZ/Settings \
+	-I$(THEOS_PROJECT_DIR)/Sources/AMZZ/Hooks \
+	-DPACKAGE_VERSION=@\"$(shell grep '^Version:' control | cut -d' ' -f2)\"
 DYYY_LDFLAGS = -weak_framework AVFAudio -lcompression
-DYYY_FRAMEWORKS = UIKit Foundation AVFoundation CoreAudio UniformTypeIdentifiers
+DYYY_FRAMEWORKS = UIKit Foundation AVFoundation CoreAudio UniformTypeIdentifiers QuartzCore
 CXXFLAGS += -std=c++11
 CCFLAGS += -std=c++11
 DYYY_LOGOS_DEFAULT_GENERATOR = internal

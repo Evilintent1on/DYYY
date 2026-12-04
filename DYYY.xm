@@ -4364,7 +4364,8 @@ static void DYYYRunDeferredFollowConfirm(void (^action)(void)) {
 
 %hook AWEPlayInteractionUserAvatarElement
 - (void)onFollowViewClicked:(UITapGestureRecognizer *)gesture {
-    if (DYYYGetBool(@"DYYYFollowTips")) {
+    // [AMZZ合并] 二次确认已由 AMZZ 模块接管，DYYY 自带关注/收藏确认停用
+    if (NO) {
         // 获取用户信息
         AWEUserModel *author = nil;
         NSString *nickname = @"";
@@ -4426,7 +4427,7 @@ static void DYYYRunDeferredFollowConfirm(void (^action)(void)) {
 
 %hook AWEPlayInteractionUserAvatarFollowController
 - (void)onFollowViewClicked:(UITapGestureRecognizer *)gesture {
-    if (DYYYGetBool(@"DYYYFollowTips")) {
+    if (NO) {
         // 获取用户信息
         AWEUserModel *author = nil;
         NSString *nickname = @"";
@@ -4651,7 +4652,7 @@ static void DYYYShowProfileFollowGlassConfirm(id user, void (^confirmAction)(voi
                                enterMethod:(id)enterMethod
                              fromTopButton:(BOOL)fromTopButton
                                 completion:(id)completion {
-    if (DYYYGetBool(@"DYYYFollowTips")) {
+    if (NO) {
         id user = DYYYUserModelFromProfileHeaderContext(headerContext);
         DYYYShowProfileFollowGlassConfirm(user, ^{
           %orig(headerContext, enterMethod, fromTopButton, completion);
@@ -4665,7 +4666,7 @@ static void DYYYShowProfileFollowGlassConfirm(id user, void (^confirmAction)(voi
 
 %hook AWEProfileHeaderFollowAreaCell
 - (void)p_follow:(id)sender {
-    if (DYYYGetBool(@"DYYYFollowTips")) {
+    if (NO) {
         id user = DYYYUserModelFromProfileHeaderContext(self.context);
         DYYYShowProfileFollowGlassConfirm(user, ^{
           %orig(sender);
@@ -4677,7 +4678,7 @@ static void DYYYShowProfileFollowGlassConfirm(id user, void (^confirmAction)(voi
 }
 
 - (void)followUser {
-    if (DYYYGetBool(@"DYYYFollowTips")) {
+    if (NO) {
         id user = DYYYUserModelFromProfileHeaderContext(self.context);
         DYYYShowProfileFollowGlassConfirm(user, ^{
           %orig;
@@ -5205,7 +5206,7 @@ static void DYYYApplyFeedVideoCollectButtonSettingsWithRetry(AWEFeedVideoButton 
     id r = %orig;
 
     // 只有收藏按钮才显示确认弹窗
-    if (DYYYGetBool(@"DYYYCollectTips") && DYYYIsFeedVideoCollectButton(self)) {
+    if (NO && DYYYIsFeedVideoCollectButton(self)) {
         dispatch_async(dispatch_get_main_queue(), ^{
           [DYYYBottomAlertView showAlertWithTitle:@"收藏确认"
                                           message:@"是否确认/取消收藏？"
@@ -13971,7 +13972,7 @@ static BOOL DYYYAwemeModelMatchesConfiguredContentFilters(AWEAwemeModel *aweme,
         return;
     }
 
-    if (DYYYGetBool(@"DYYYFollowTips")) {
+    if (NO) {
         AWEPlayInteractionUserAvatarContext *context = nil;
         if ([self respondsToSelector:@selector(userAvatarContext)]) {
             context = [self valueForKey:@"userAvatarContext"];

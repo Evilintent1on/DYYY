@@ -26,6 +26,9 @@
 #import "DYYYFPSOverlay.h"
 #import "DYYYHighFPSHooks.h"
 #import "DYYYSettingsHelper.h"
+#import "DYLikeSettings.h"
+#import "DYProfileTabs.h"
+#import "DYShareMenu.h"
 #import "DYYYUtils.h"
 
 @class DYYYIconOptionsDialogView;
@@ -2868,26 +2871,6 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
           [privacyItems addObject:item];
       }
 
-      // 【二次确认】
-      NSMutableArray<AWESettingItemModel *> *securityItems = [NSMutableArray array];
-      NSArray *securitySettings = @[
-          @{@"identifier" : @"DYYYFollowTips",
-            @"title" : @"关注二次确认",
-            @"detail" : @"",
-            @"cellType" : @6,
-            @"imageName" : @"ic_userplus_outlined_20"},
-          @{@"identifier" : @"DYYYCollectTips",
-            @"title" : @"收藏二次确认",
-            @"detail" : @"",
-            @"cellType" : @6,
-            @"imageName" : @"ic_star_outlined_20"}
-      ];
-
-      for (NSDictionary *dict in securitySettings) {
-          AWESettingItemModel *item = [DYYYSettingsHelper createSettingItem:dict];
-          [securityItems addObject:item];
-      }
-
       // 创建并组织所有section
       NSMutableArray *sections = [NSMutableArray array];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"播放控制" items:playbackItems]];
@@ -2900,7 +2883,6 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
                                                          footerTitle:@"请不要同时开启过多过滤推荐项目，这会增大视频流加载延迟。"
                                                                items:filterItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"隐私" items:privacyItems]];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"二次确认" items:securityItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"广告与弹窗" items:adsItems]];
 
       DYYYRegisterSearchSections(@"基本设置", sections);
@@ -3127,12 +3109,83 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
       [iconItems addObject:[DYYYSettingsHelper createIconCustomizationItemWithIdentifier:@"DYYYIconShare" title:@"分享的图标" svgIcon:@"ic_share_outlined" saveFile:@"share.png"]];
       [iconItems addObject:[DYYYSettingsHelper createIconCustomizationItemWithIdentifier:@"DYYYIconPlus" title:@"拍摄的图标" svgIcon:@"ic_camera_outlined" saveFile:@"tab_plus.png"]];
 
+      // 【分页移除】(AMZZ)
+      NSMutableArray<AWESettingItemModel *> *dyLikeTabItems = [NSMutableArray array];
+      NSArray *dyLikeTabSettings = @[
+          @{@"identifier" : DYProfileRemovePostTabKey,
+            @"title" : @"移除作品",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_list_outlined"},
+          @{@"identifier" : DYProfileRemoveDailyTabKey,
+            @"title" : @"移除日常",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_list_outlined"},
+          @{@"identifier" : DYProfileRemoveLikeTabKey,
+            @"title" : @"移除喜欢",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_list_outlined"},
+          @{@"identifier" : DYProfileRemoveFavoriteTabKey,
+            @"title" : @"移除收藏",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_list_outlined"},
+          @{@"identifier" : DYProfileRemoveFootprintTabKey,
+            @"title" : @"移除足迹",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_list_outlined"}
+      ];
+
+      for (NSDictionary *dict in dyLikeTabSettings) {
+          AWESettingItemModel *item = [DYYYSettingsHelper createSettingItem:dict];
+          void (^originalSwitchChangedBlock)(void) = item.switchChangedBlock;
+          item.switchChangedBlock = ^{
+            if (originalSwitchChangedBlock) originalSwitchChangedBlock();
+            dispatch_async(dispatch_get_main_queue(), ^{
+              DYProfileTabsRefresh();
+            });
+          };
+          [dyLikeTabItems addObject:item];
+      }
+
+      // 【分享面板精简】(AMZZ)
+      NSMutableArray<AWESettingItemModel *> *dyLikeShareItems = [NSMutableArray array];
+      for (NSDictionary *entry in DYShareMenuCatalog()) {
+          NSString *itemID = entry[@"id"];
+          if (!itemID) continue;
+          NSString *itemTitle = entry[@"title"] ?: itemID;
+          AWESettingItemModel *item = [DYYYSettingsHelper createSettingItem:@{
+              @"identifier" : DYShareMenuHideKey(itemID),
+              @"title" : [NSString stringWithFormat:@"移除「%@」", itemTitle],
+              @"detail" : @"",
+              @"cellType" : @6,
+              @"imageName" : @"ic_share_outlined"
+          }];
+          [dyLikeShareItems addObject:item];
+      }
+      AWESettingItemModel *dyLikeShareSortItem = [DYYYSettingsHelper createSettingItem:@{
+          @"identifier" : @"DYLikeShareSortEntry",
+          @"title" : @"分享按钮排序",
+          @"detail" : @"",
+          @"cellType" : @26,
+          @"imageName" : @"ic_list_outlined"
+      } cellTapHandlers:cellTapHandlers];
+      dyLikeShareSortItem.cellTappedBlock = ^{
+        DYLikePresentSharePanel();
+      };
+      [dyLikeShareItems addObject:dyLikeShareSortItem];
+
       NSMutableArray *sections = [NSMutableArray array];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"首页布局" items:homeLayoutItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"透明度设置" items:transparencyItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"缩放与大小" items:scaleItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"标题自定义" items:titleItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"图标自定义" items:iconItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"分页移除" items:dyLikeTabItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"分享面板精简" items:dyLikeShareItems]];
       // 创建并组织所有section
       DYYYRegisterSearchSections(@"界面设置", sections);
       if (DYYYBuildingSettingsSearchIndex) {
@@ -5149,6 +5202,41 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
           [interactionItems addObject:item];
       }
 
+      // 【二次确认】(AMZZ)
+      NSMutableArray<AWESettingItemModel *> *dyLikeConfirmItems = [NSMutableArray array];
+      NSArray *dyLikeConfirmSettings = @[
+          @{@"identifier" : @"DYLikeConfirmLike",
+            @"title" : @"点赞二次确认",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_heart_outlined_20"},
+          @{@"identifier" : @"DYLikeConfirmFavorite",
+            @"title" : @"收藏二次确认",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_star_outlined_20"},
+          @{@"identifier" : @"DYLikeConfirmFollow",
+            @"title" : @"关注二次确认",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_userplus_outlined_20"},
+          @{@"identifier" : @"DYLikeConfirmCommentLike",
+            @"title" : @"评论点赞二次确认",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_comment_outlined_20"},
+          @{@"identifier" : @"DYLikeConfirmCommentDislike",
+            @"title" : @"评论点踩二次确认",
+            @"detail" : @"",
+            @"cellType" : @6,
+            @"imageName" : @"ic_comment_outlined_20"}
+      ];
+
+      for (NSDictionary *dict in dyLikeConfirmSettings) {
+          AWESettingItemModel *item = [DYYYSettingsHelper createSettingItem:dict];
+          [dyLikeConfirmItems addObject:item];
+      }
+
       // 创建并组织所有section
       NSMutableArray *sections = [NSMutableArray array];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"长按面板设置" items:longPressItems]];
@@ -5158,6 +5246,7 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"ABTest"
                                                          footerTitle:@"允许用户导出或导入抖音的 ABTest 配置。远程配置由 Nathalie 维护，在应用启动时自动更新远程配置。"
                                                                items:hotUpdateItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"二次确认" items:dyLikeConfirmItems]];
       DYYYRegisterSearchSections(@"增强设置", sections);
       if (DYYYBuildingSettingsSearchIndex) {
           return;
