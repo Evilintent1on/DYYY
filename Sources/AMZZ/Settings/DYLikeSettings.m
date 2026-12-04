@@ -51,15 +51,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     [super viewDidLoad];
     self.title = @"分享面板精简";
     if (self.dyEmbeddedStyle) {
-        // 并入 DYYY 设置页：移除开关在设置页里已有原生开关，这个页面只管排序——
-        // 顶部只放标题，进页面直接显示拖动手柄
-        UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 48)];
-        UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 0, 200, 48)];
-        titleLabel.text = @"分享面板精简";
-        titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
-        titleLabel.textColor = UIColor.labelColor;
-        [header addSubview:titleLabel];
-        self.tableView.tableHeaderView = header;
+        // 并入 DYYY 设置页：页面跟刚合并时一样，只把行尾开关换成拖动手柄（进页面即编辑模式）
         if (_entries.count) {
             [self.tableView setEditing:YES animated:NO];
         }
@@ -77,10 +69,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
             self.navigationItem.leftBarButtonItem = _dySortButton;
         }
     }
-    self.tableView.backgroundColor = self.dyEmbeddedStyle ? [UIColor clearColor] : UIColor.systemGroupedBackgroundColor;
-    if (self.dyEmbeddedStyle) {
-        self.view.backgroundColor = [UIColor clearColor];
-    }
+    self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
 }
 
 - (void)dyDone {
@@ -110,7 +99,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
-    cell.backgroundColor = self.dyEmbeddedStyle ? [UIColor clearColor] : UIColor.secondarySystemGroupedBackgroundColor;
+    cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     if (!_entries.count) {
         cell.textLabel.text = @"尚未收录按钮，先打开一次分享面板";
