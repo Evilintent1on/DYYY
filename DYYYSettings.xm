@@ -3184,7 +3184,9 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"缩放与大小" items:scaleItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"标题自定义" items:titleItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"图标自定义" items:iconItems]];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"分页移除" items:dyLikeTabItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"分页移除"
+                                                         footerTitle:@"双击分页标题可快速切换：双击「作品」切收藏、双击「日常」切喜欢"
+                                                               items:dyLikeTabItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"分享面板精简" items:dyLikeShareItems]];
       // 创建并组织所有section
       DYYYRegisterSearchSections(@"界面设置", sections);
@@ -5202,7 +5204,39 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
           [interactionItems addObject:item];
       }
 
-      // 【二次确认】(AMZZ)
+      // 创建并组织所有section
+      NSMutableArray *sections = [NSMutableArray array];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"长按面板设置" items:longPressItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"媒体保存" items:downloadItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"交互增强" items:interactionItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"账号与登录" items:accountItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"ABTest"
+                                                         footerTitle:@"允许用户导出或导入抖音的 ABTest 配置。远程配置由 Nathalie 维护，在应用启动时自动更新远程配置。"
+                                                               items:hotUpdateItems]];
+      DYYYRegisterSearchSections(@"增强设置", sections);
+      if (DYYYBuildingSettingsSearchIndex) {
+          return;
+      }
+
+      // 创建并推入二级设置页面
+      AWESettingBaseViewController *subVC = [DYYYSettingsHelper createSubSettingsViewController:@"增强设置" sections:sections];
+      DYYYAttachSubSettingsSearchHeader(subVC, @"增强设置", sections);
+      [rootVC.navigationController pushViewController:(UIViewController *)subVC animated:YES];
+    };
+
+    [mainItems addObject:enhanceSettingItem];
+
+    // 创建二次确认分类项（AMZZ）
+    AWESettingItemModel *dyLikeConfirmSettingItem = [[%c(AWESettingItemModel) alloc] init];
+    dyLikeConfirmSettingItem.identifier = @"DYLikeConfirmSettings";
+    dyLikeConfirmSettingItem.title = @"二次确认";
+    dyLikeConfirmSettingItem.type = 0;
+    dyLikeConfirmSettingItem.svgIconImageName = @"ic_list_outlined";
+    dyLikeConfirmSettingItem.cellType = 26;
+    dyLikeConfirmSettingItem.colorStyle = 2;
+    dyLikeConfirmSettingItem.isEnable = YES;
+    dyLikeConfirmSettingItem.cellTappedBlock = ^{
+      // 【二次确认】开关
       NSMutableArray<AWESettingItemModel *> *dyLikeConfirmItems = [NSMutableArray array];
       NSArray *dyLikeConfirmSettings = @[
           @{@"identifier" : @"DYLikeConfirmLike",
@@ -5239,26 +5273,19 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
 
       // 创建并组织所有section
       NSMutableArray *sections = [NSMutableArray array];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"长按面板设置" items:longPressItems]];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"媒体保存" items:downloadItems]];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"交互增强" items:interactionItems]];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"账号与登录" items:accountItems]];
-      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"ABTest"
-                                                         footerTitle:@"允许用户导出或导入抖音的 ABTest 配置。远程配置由 Nathalie 维护，在应用启动时自动更新远程配置。"
-                                                               items:hotUpdateItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"二次确认" items:dyLikeConfirmItems]];
-      DYYYRegisterSearchSections(@"增强设置", sections);
+      DYYYRegisterSearchSections(@"二次确认", sections);
       if (DYYYBuildingSettingsSearchIndex) {
           return;
       }
 
       // 创建并推入二级设置页面
-      AWESettingBaseViewController *subVC = [DYYYSettingsHelper createSubSettingsViewController:@"增强设置" sections:sections];
-      DYYYAttachSubSettingsSearchHeader(subVC, @"增强设置", sections);
+      AWESettingBaseViewController *subVC = [DYYYSettingsHelper createSubSettingsViewController:@"二次确认" sections:sections];
+      DYYYAttachSubSettingsSearchHeader(subVC, @"二次确认", sections);
       [rootVC.navigationController pushViewController:(UIViewController *)subVC animated:YES];
     };
 
-    [mainItems addObject:enhanceSettingItem];
+    [mainItems addObject:dyLikeConfirmSettingItem];
 
     // 创建悬浮按钮设置分类项
     AWESettingItemModel *floatButtonSettingItem = [[%c(AWESettingItemModel) alloc] init];
