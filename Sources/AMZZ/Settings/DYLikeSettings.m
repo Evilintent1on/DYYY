@@ -51,13 +51,17 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     [super viewDidLoad];
     self.title = @"分享面板精简";
     if (self.dyEmbeddedStyle) {
-        // 并入 DYYY 设置页：走系统返回、不套 AMZZ 的导航栏样式，排序按钮放右上角
+        // 并入 DYYY 设置页：移除开关在设置页里已有原生开关，这个页面只管排序——
+        // 顶部只放标题，进页面直接显示拖动手柄
+        UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 48)];
+        UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 0, 200, 48)];
+        titleLabel.text = @"分享面板精简";
+        titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+        titleLabel.textColor = UIColor.labelColor;
+        [header addSubview:titleLabel];
+        self.tableView.tableHeaderView = header;
         if (_entries.count) {
-            _dySortButton = [[UIBarButtonItem alloc] initWithTitle:@"排序"
-                                                             style:UIBarButtonItemStylePlain
-                                                            target:self
-                                                            action:@selector(dyToggleSortMode)];
-            self.navigationItem.rightBarButtonItem = _dySortButton;
+            [self.tableView setEditing:YES animated:NO];
         }
     } else {
         DYStylePanelNavigationBar(self);
@@ -73,7 +77,10 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
             self.navigationItem.leftBarButtonItem = _dySortButton;
         }
     }
-    self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.tableView.backgroundColor = self.dyEmbeddedStyle ? [UIColor clearColor] : UIColor.systemGroupedBackgroundColor;
+    if (self.dyEmbeddedStyle) {
+        self.view.backgroundColor = [UIColor clearColor];
+    }
 }
 
 - (void)dyDone {
@@ -103,7 +110,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
-    cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    cell.backgroundColor = self.dyEmbeddedStyle ? [UIColor clearColor] : UIColor.secondarySystemGroupedBackgroundColor;
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     if (!_entries.count) {
         cell.textLabel.text = @"尚未收录按钮，先打开一次分享面板";
@@ -112,13 +119,17 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     }
     NSDictionary *entry = _entries[(NSUInteger)indexPath.row];
     NSString *title = entry[@"title"] ?: entry[@"id"];
-    cell.textLabel.text = [NSString stringWithFormat:@"移除「%@」", title];
+    if (self.dyEmbeddedStyle) {
+        cell.textLabel.text = title;
+    } else {
+        cell.textLabel.text = [NSString stringWithFormat:@"移除「%@」", title];
+        UISwitch *toggle = [UISwitch new];
+        toggle.on = [NSUserDefaults.standardUserDefaults boolForKey:DYShareMenuHideKey(entry[@"id"])];
+        toggle.accessibilityLabel = cell.textLabel.text;
+        [toggle addTarget:self action:@selector(dyShareToggle:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+    }
     cell.textLabel.textColor = UIColor.labelColor;
-    UISwitch *toggle = [UISwitch new];
-    toggle.on = [NSUserDefaults.standardUserDefaults boolForKey:DYShareMenuHideKey(entry[@"id"])];
-    toggle.accessibilityLabel = cell.textLabel.text;
-    [toggle addTarget:self action:@selector(dyShareToggle:) forControlEvents:UIControlEventValueChanged];
-    cell.accessoryView = toggle;
     return cell;
 }
 
@@ -137,7 +148,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return self.dyEmbeddedStyle ? @"开关打开的按钮会从分享面板移除；点右上角「排序」可拖动调整顺序（只在同一行内有效）。下次打开分享面板生效。" : @"开关打开的按钮会从分享面板移除；点左上角「排序」可拖动调整顺序（只在同一行内有效）。下次打开分享面板生效。";
+    return self.dyEmbeddedStyle ? @"拖动右侧手柄调整顺序（只在同一行内有效），下次打开分享面板生效。" : @"开关打开的按钮会从分享面板移除；点左上角「排序」可拖动调整顺序（只在同一行内有效）。下次打开分享面板生效。";
 }
 
 @end
