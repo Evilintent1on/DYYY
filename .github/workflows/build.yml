@@ -21,11 +21,11 @@ jobs:
         run: |
           if [ -z "$(ls $HOME/theos/sdks 2>/dev/null)" ]; then
             cd $HOME/theos/sdks
-            curl -sL -o sdks.zip https://github.com/theos/sdks/archive/refs/heads/master.zip
+            curl -sL -o sdks.tar.gz https://github.com/theos/sdks/archive/refs/heads/master.tar.gz
             TMPDIR=$(mktemp -d)
-            unzip -q sdks.zip -d "$TMPDIR"
+            tar -xzf sdks.tar.gz -C "$TMPDIR"
             mv "$TMPDIR"/sdks-master/*.sdk "$HOME/theos/sdks/"
-            rm -rf sdks.zip "$TMPDIR"
+            rm -rf sdks.tar.gz "$TMPDIR"
           fi
           ls $HOME/theos/sdks
 
