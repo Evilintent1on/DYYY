@@ -88,7 +88,7 @@ static __weak DYLikePrompt *DYLikeVisiblePrompt;
     // 上半部分内容容器
     UIStackView *content = [UIStackView new];
     content.axis = UILayoutConstraintAxisVertical;
-    content.spacing = 4;
+    content.spacing = 8;
     content.alignment = UIStackViewAlignmentFill;
     content.translatesAutoresizingMaskIntoConstraints = NO;
     [self.panel addSubview:content];
