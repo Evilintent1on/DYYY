@@ -5,23 +5,21 @@
 #import <objc/runtime.h>
 
 static void DYStylePanelNavigationBar(UIViewController *controller) {
-    // 抖音全局导航栏外观是白字，盖到弹窗上会看不清：给弹窗导航栏单独指定浅底黑字
+    // 抖音全局导航栏外观是白字，盖到弹窗上会看不清：给弹窗导航栏单独指定跟随主题的底色与字色
     UINavigationBarAppearance *barAppearance = [UINavigationBarAppearance new];
     [barAppearance configureWithOpaqueBackground];
     barAppearance.backgroundColor = UIColor.systemBackgroundColor;
-    barAppearance.titleTextAttributes = @{NSForegroundColorAttributeName: UIColor.blackColor};
+    barAppearance.titleTextAttributes = @{NSForegroundColorAttributeName: UIColor.labelColor};
     controller.navigationController.navigationBar.standardAppearance = barAppearance;
     controller.navigationController.navigationBar.scrollEdgeAppearance = barAppearance;
-    controller.navigationController.navigationBar.tintColor = UIColor.blackColor;
+    controller.navigationController.navigationBar.tintColor = UIColor.labelColor;
 }
 
 @interface DYSharePanelViewController : UITableViewController
-@property (nonatomic) BOOL dyEmbeddedStyle;
 @end
 
 @implementation DYSharePanelViewController {
     NSMutableArray<NSDictionary *> *_entries;
-    UIBarButtonItem *_dySortButton;
 }
 
 - (instancetype)init {
@@ -50,24 +48,13 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"分享面板精简";
-    if (self.dyEmbeddedStyle) {
-        // 并入 DYYY 设置页：页面跟刚合并时一样，只把行尾开关换成拖动手柄（进页面即编辑模式）
-        if (_entries.count) {
-            [self.tableView setEditing:YES animated:NO];
-        }
-    } else {
-        DYStylePanelNavigationBar(self);
-        self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-                                                                                               target:self
-                                                                                               action:@selector(dyDone)];
-        if (_entries.count) {
-            // 默认不是编辑模式：编辑模式下系统会藏掉开关、只剩拖动手柄，所以排序要手动进模式
-            _dySortButton = [[UIBarButtonItem alloc] initWithTitle:@"排序"
-                                                             style:UIBarButtonItemStylePlain
-                                                            target:self
-                                                            action:@selector(dyToggleSortMode)];
-            self.navigationItem.leftBarButtonItem = _dySortButton;
-        }
+    DYStylePanelNavigationBar(self);
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                                                                           target:self
+                                                                                           action:@selector(dyDone)];
+    if (_entries.count) {
+        // 开关已去掉：进页面直接编辑模式，行尾显示拖动手柄
+        [self.tableView setEditing:YES animated:NO];
     }
     self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
 }
@@ -76,20 +63,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)dyToggleSortMode {
-    BOOL sorting = !self.tableView.editing;
-    [self.tableView setEditing:sorting animated:YES];
-    _dySortButton.title = sorting ? @"完成排序" : @"排序";
-}
 
-- (void)dyShareToggle:(UISwitch *)toggle {
-    UIView *view = toggle;
-    while (view && ![view isKindOfClass:UITableViewCell.class]) view = view.superview;
-    NSIndexPath *ip = view ? [self.tableView indexPathForCell:(UITableViewCell *)view] : nil;
-    if (!ip || ip.row < 0 || (NSUInteger)ip.row >= _entries.count) return;
-    NSString *itemID = _entries[(NSUInteger)ip.row][@"id"];
-    if (itemID) [NSUserDefaults.standardUserDefaults setBool:toggle.isOn forKey:DYShareMenuHideKey(itemID)];
-}
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     return _entries.count ? (NSInteger)_entries.count : 1;
@@ -108,16 +82,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
     }
     NSDictionary *entry = _entries[(NSUInteger)indexPath.row];
     NSString *title = entry[@"title"] ?: entry[@"id"];
-    if (self.dyEmbeddedStyle) {
-        cell.textLabel.text = title;
-    } else {
-        cell.textLabel.text = [NSString stringWithFormat:@"移除「%@」", title];
-        UISwitch *toggle = [UISwitch new];
-        toggle.on = [NSUserDefaults.standardUserDefaults boolForKey:DYShareMenuHideKey(entry[@"id"])];
-        toggle.accessibilityLabel = cell.textLabel.text;
-        [toggle addTarget:self action:@selector(dyShareToggle:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = toggle;
-    }
+    cell.textLabel.text = title;
     cell.textLabel.textColor = UIColor.labelColor;
     return cell;
 }
@@ -137,7 +102,7 @@ static void DYStylePanelNavigationBar(UIViewController *controller) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return self.dyEmbeddedStyle ? @"拖动右侧手柄调整顺序（只在同一行内有效），下次打开分享面板生效。" : @"开关打开的按钮会从分享面板移除；点左上角「排序」可拖动调整顺序（只在同一行内有效）。下次打开分享面板生效。";
+    return @"拖动右侧手柄调整顺序（只在同一行内有效），下次打开分享面板生效。";
 }
 
 @end
@@ -578,10 +543,19 @@ void DYLikeOpenSettings(void) {
     });
 }
 
-UIViewController *DYLikeMakeSharePanelController(void) {
-    DYSharePanelViewController *panel = [DYSharePanelViewController new];
-    panel.dyEmbeddedStyle = YES;
-    return panel;
+static void DYLikePresentPanel(UIViewController *panel) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIWindow *window = DYLikeActiveWindow();
+        UIViewController *top = DYLikeTop(window.rootViewController);
+        if (!top) return;
+        UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:panel];
+        nav.overrideUserInterfaceStyle = DYLikeUserInterfaceStyle();
+        [top presentViewController:nav animated:YES completion:nil];
+    });
+}
+
+void DYLikePresentSharePanel(void) {
+    DYLikePresentPanel([DYSharePanelViewController new]);
 }
 
 static BOOL DYLikeSet(id object, NSString *key, id value) {
