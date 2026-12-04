@@ -3174,7 +3174,7 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
           @"imageName" : @"ic_list_outlined"
       } cellTapHandlers:cellTapHandlers];
       dyLikeShareSortItem.cellTappedBlock = ^{
-        DYLikePresentSharePanel();
+        [rootVC.navigationController pushViewController:DYLikeMakeSharePanelController() animated:YES];
       };
       [dyLikeShareItems addObject:dyLikeShareSortItem];
 

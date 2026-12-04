@@ -5,4 +5,4 @@
 
 FOUNDATION_EXPORT void DYLikeOpenSettings(void);
 FOUNDATION_EXPORT void DYLikeInstallSettingsHook(void);
-FOUNDATION_EXPORT void DYLikePresentSharePanel(void);
+FOUNDATION_EXPORT UIViewController *DYLikeMakeSharePanelController(void);
