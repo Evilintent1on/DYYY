@@ -1507,9 +1507,9 @@ static void DYYYLongPressPresentFilterKeywordPanel(NSString *descText, NSString 
 - (void)layoutSubviews {
     %orig;
     if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYHideCommentShareToFriends"]) {
-        self.hidden = YES;
+        [((UIView *)self) setHidden:YES];
     } else {
-        self.hidden = NO;
+        [((UIView *)self) setHidden:NO];
     }
 }
 

@@ -9921,7 +9921,7 @@ static BOOL DYYYShouldVerifiedCollapseCommentHeaderModel(id model) {
     %orig;
     if (DYYYGetBool(@"DYYYHideAvatarBubble")) {
         @try {
-            id container = [self valueForKey:@"avatarContainerView"];
+            id container = [((NSObject *)self) valueForKey:@"avatarContainerView"];
             if ([container isKindOfClass:[UIView class]]) {
                 ((UIView *)container).hidden = YES;
             }
@@ -11473,7 +11473,7 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
     if (DYYYGetBool(@"DYYYHideStatusBarOnClear") && hideButton && hideButton.isElementsHidden) {
         return YES;
     }
-    if (class_getInstanceMethod([self class], @selector(prefersStatusBarHidden)) !=
+    if (class_getInstanceMethod(object_getClass(self), @selector(prefersStatusBarHidden)) !=
         class_getInstanceMethod([%c(AWEFullPageFeedContainerViewController) class], @selector(prefersStatusBarHidden))) {
         return %orig;
     }
@@ -11553,8 +11553,8 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
 - (void)layoutSubviews {
     %orig;
     if (DYYYGetBool(@"DYYYHidePauseVideoRelatedWord")) {
-        self.hidden = YES;
-        [self removeFromSuperview];
+        [((UIView *)self) setHidden:YES];
+        [((UIView *)self) removeFromSuperview];
     }
 }
 %end
@@ -12036,7 +12036,7 @@ static void DYYYHideProfilePostGuideView(UIView *view) {
 - (void)layoutSubviews {
     %orig;
     if (DYYYGetBool(@"DYYYHidePostView")) {
-        self.hidden = YES;
+        [((UIView *)self) setHidden:YES];
     }
 }
 %end
@@ -12625,8 +12625,8 @@ static void DYYYHideProfilePostGuideView(UIView *view) {
 // IESLLLivePurchaseAtmosphereView 承载。
 %hook IESLLLivePurchaseAtmosphereView
 - (void)layoutSubviews {
-    if (DYYYGetBool(@"DYYYHideLiveGoodsMsg") && self.superview) {
-        self.superview.hidden = YES;
+    if (DYYYGetBool(@"DYYYHideLiveGoodsMsg") && ((UIView *)self).superview) {
+        [((UIView *)self).superview setHidden:YES];
         return;
     }
     %orig;
@@ -14114,8 +14114,8 @@ static BOOL DYYYAwemeModelMatchesConfiguredContentFilters(AWEAwemeModel *aweme,
 
 - (void)didMoveToSuperview {
     %orig;
-    if (DYYYGetBool(@"DYYYNoAds") && self.superview) {
-        self.hidden = YES;
+    if (DYYYGetBool(@"DYYYNoAds") && ((UIView *)self).superview) {
+        [((UIView *)self) setHidden:YES];
     }
 }
 %end
@@ -14123,8 +14123,8 @@ static BOOL DYYYAwemeModelMatchesConfiguredContentFilters(AWEAwemeModel *aweme,
 %hook AWEAwesomeBiddingSplashFeedCell
 - (void)didMoveToSuperview {
     %orig;
-    if (DYYYGetBool(@"DYYYNoAds") && self.superview) {
-        self.hidden = YES;
+    if (DYYYGetBool(@"DYYYNoAds") && ((UIView *)self).superview) {
+        [((UIView *)self) setHidden:YES];
     }
 }
 %end
@@ -17765,14 +17765,14 @@ static void DYYYRemoveAppLifecycleObservers(void) {
 %hook AWEProfileHeaderLuckyCatBannerCell
 - (void)didMoveToSuperview {
     %orig;
-    if (self.superview) {
-        self.hidden = YES;
+    if (((UIView *)self).superview) {
+        [((UIView *)self) setHidden:YES];
     }
 }
 
 - (void)layoutSubviews {
     %orig;
-    [self removeFromSuperview];
+    [((UIView *)self) removeFromSuperview];
 }
 %end
 
