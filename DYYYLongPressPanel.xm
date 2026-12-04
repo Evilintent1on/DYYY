@@ -1466,7 +1466,7 @@ static void DYYYLongPressPresentFilterKeywordPanel(NSString *descText, NSString 
 }
 %end
 
-// 隐藏评论分享功能
+// 隐藏评论分享功能（旧版）
 
 %hook AWEIMCommentShareUserHorizontalCollectionViewCell
 
@@ -1493,6 +1493,42 @@ static void DYYYLongPressPresentFilterKeywordPanel(NSString *descText, NSString 
 
 - (void)configCell:(id)cell index:(NSInteger)index model:(id)model {
     if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYHideCommentShareToFriends"]) {
+        return;
+    }
+    %orig;
+}
+
+%end
+
+// 抖音 39.8.0：AWEIMCommentShareUserHorizontal* 两个类均移除，评论分享面板改为
+// AWECommentShareContainerCell + AWECommentShareSectionController（sizeForItemAtIndex: 变为单参数）。
+%hook AWECommentShareContainerCell
+
+- (void)layoutSubviews {
+    %orig;
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYHideCommentShareToFriends"]) {
+        self.hidden = YES;
+    } else {
+        self.hidden = NO;
+    }
+}
+
+%end
+
+%hook AWECommentShareSectionController
+
+- (CGSize)sizeForItemAtIndex:(NSInteger)index {
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYHideCommentShareToFriends"]) {
+        return CGSizeZero;
+    }
+    return %orig;
+}
+
+- (void)configCell:(id)cell index:(NSInteger)index model:(id)model {
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYHideCommentShareToFriends"]) {
+        if ([cell isKindOfClass:[UIView class]]) {
+            ((UIView *)cell).hidden = YES;
+        }
         return;
     }
     %orig;

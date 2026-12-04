@@ -748,7 +748,12 @@ void DYYYStartHideTemplateCollectionHooks(void) {
         installed += 1;
     }
 
+    // 抖音 39.8.0：AWEPlayInteractionMixVideoInfoElement 改名为 AWEPlayInteractionNewMixVideoInfoElement，
+    // updateMixVideoInfoBarView 方法保持一致。旧名优先，双向兼容。
     Class mixInfoElementClass = objc_getClass("AWEPlayInteractionMixVideoInfoElement");
+    if (!mixInfoElementClass) {
+        mixInfoElementClass = objc_getClass("AWEPlayInteractionNewMixVideoInfoElement");
+    }
     if (mixInfoElementClass &&
         DYYYInstallInstanceIMPHook(mixInfoElementClass,
                                    @selector(updateMixVideoInfoBarView),
@@ -773,6 +778,15 @@ void DYYYStartHideTemplateCollectionHooks(void) {
                 @"module" : @"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderCellBizTemplateComponent",
                 @"mangled" : @"_TtC30AWECommentPanelHeaderSwiftImpl43CommentPanelHeaderCellBizTemplateComponent",
             },
+            // ===== 抖音 39.8.0 =====
+            // Medium / Playlet 组件从 AWECommentPanelHeaderSwiftImpl 迁到 AWECommentShowSwiftImpl
+            @{ @"module" : @"AWECommentShowSwiftImpl.CommentPanelHeaderCellBizMediumComponent",
+               @"mangled" : @"_TtC23AWECommentShowSwiftImpl40CommentPanelHeaderCellBizMediumComponent" },
+            @{ @"module" : @"AWECommentShowSwiftImpl.CommentPanelHeaderCellBizPlayletComponent",
+               @"mangled" : @"_TtC23AWECommentShowSwiftImpl41CommentPanelHeaderCellBizPlayletComponent" },
+            // Template 组件 mangled 编号 43 -> 42
+            @{ @"module" : @"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderCellBizTemplateComponent",
+               @"mangled" : @"_TtC30AWECommentPanelHeaderSwiftImpl42CommentPanelHeaderCellBizTemplateComponent" },
         ];
     });
     for (NSDictionary *entry in commentHeaderBizClasses) {
@@ -789,6 +803,12 @@ void DYYYStartHideTemplateCollectionHooks(void) {
     if (DYYYInstallCommentHeaderBuildSubComponentsHook(
             @"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderCellContainerComponent",
             @"_TtC30AWECommentPanelHeaderSwiftImpl40CommentPanelHeaderCellContainerComponent")) {
+        installed += 1;
+    }
+    // 抖音 39.8.0：容器组件改名为 ...CellBizContainerComponent，mangled 编号 40 -> 43
+    if (DYYYInstallCommentHeaderBuildSubComponentsHook(
+            @"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderCellBizContainerComponent",
+            @"_TtC30AWECommentPanelHeaderSwiftImpl43CommentPanelHeaderCellBizContainerComponent")) {
         installed += 1;
     }
 
@@ -813,6 +833,10 @@ void DYYYStartHideTemplateCollectionHooks(void) {
     Class sectionControllerClass = DYYYResolveSwiftClass(
         @"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderSectionController",
         @"_TtC30AWECommentPanelHeaderSwiftImpl40CommentPanelHeaderSectionController");
+    // 抖音 39.8.0：mangled 编号 40 -> 35
+    if (!sectionControllerClass) {
+        sectionControllerClass = objc_getClass("_TtC30AWECommentPanelHeaderSwiftImpl35CommentPanelHeaderSectionController");
+    }
     if (sectionControllerClass) {
         if (DYYYInstallInstanceIMPHook(sectionControllerClass,
                                        @selector(sizeForItemAtIndex:model:collectionViewSize:),

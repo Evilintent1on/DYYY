@@ -47,6 +47,25 @@
 #import "DYYYToast.h"
 #import "DYYYUtils.h"
 
+// ===== 抖音 39.8.0 兼容层 =====
+// 按候选类名顺序解析运行时存在的类：旧版本名放前面、39.8 新名追加在后面。
+// 旧宿主命中旧类、新宿主命中新类，中间版本也能自适配。
+static Class DYYYResolveClassFromNames(NSArray<NSString *> *names) {
+    for (NSString *name in names) {
+        if (![name isKindOfClass:[NSString class]] || name.length == 0) {
+            continue;
+        }
+        Class cls = NSClassFromString(name);
+        if (!cls) {
+            cls = objc_getClass(name.UTF8String);
+        }
+        if (cls) {
+            return cls;
+        }
+    }
+    return Nil;
+}
+
 static CGFloat gStartY = 0.0;
 static CGFloat gStartVal = 0.0;
 static DYEdgeMode gMode = DYEdgeModeNone;
@@ -1847,6 +1866,96 @@ static BOOL DYYYTryBlockPrivacyNetworkRequest(NSString *URLString, id completion
     return %orig;
 }
 
+// ===== 抖音 39.8.0 =====
+// headerField: 系列改为 headers:，同时新增带 timeout 的 GET 重载。
++ (id)postWithURLString:(NSString *)URLString params:(id)params headers:(id)headers completion:(id)completion {
+    if (DYYYTryBlockPrivacyNetworkRequest(URLString, completion)) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)getWithURLString:(NSString *)URLString params:(id)params headers:(id)headers completion:(id)completion {
+    if (DYYYTryBlockPrivacyNetworkRequest(URLString, completion)) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)getWithURLString:(NSString *)URLString params:(id)params headers:(id)headers timeout:(double)timeout completion:(id)completion {
+    if (DYYYTryBlockPrivacyNetworkRequest(URLString, completion)) {
+        return nil;
+    }
+    return %orig;
+}
+
+// 39.8 新增的统一请求入口：所有经 AWENetworkService 发出的请求都会经过这里。
+// 无法直接拿到 URLString 时按 request 对象判定（shouldBlockRequestObject: 内部会提取 URL）。
++ (id)requestWithRequest:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)_requestWithRequest:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)perf_requestWithRequest:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)requestWithNetworkProvider:(id)provider completion:(id)completion {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:provider]) {
+        [DYYYPrivacyRecordUploadGuard invokeCancelledCompletionIfPossible:completion];
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)requestWithNetworkProvider:(id)provider requestConfigBlock:(id)configBlock completion:(id)completion {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:provider]) {
+        [DYYYPrivacyRecordUploadGuard invokeCancelledCompletionIfPossible:completion];
+        return nil;
+    }
+    return %orig;
+}
+
++ (void)downloadWithRequest:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return;
+    }
+    %orig;
+}
+
++ (id)uploadWithRequest:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)uploadWithRequest_V2:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)uploadWithRequestRequiringHttpResp:(id)request {
+    if ([DYYYPrivacyRecordUploadGuard shouldBlockRequestObject:request]) {
+        return nil;
+    }
+    return %orig;
+}
+
 %end
 
 %hook TTNetworkManager
@@ -1887,6 +1996,40 @@ static BOOL DYYYTryBlockPrivacyNetworkRequest(NSString *URLString, id completion
                   needCommonParams:(BOOL)needCommonParams
                        headerField:(id)headerField
                           callback:(id)callback {
+    if (DYYYTryBlockPrivacyNetworkRequest(url, callback)) {
+        return nil;
+    }
+    return %orig;
+}
+
+%end
+
+// 抖音 39.8.0：TTNetworkManager 退化为过滤器管理类，requestForJSON* / requestForBinary*
+// 全部迁到子类 TTNetworkManagerChromium。旧 hook 保留（旧版有效），这里补 39.8 的短签名入口。
+%hook TTNetworkManagerChromium
+
+- (id)requestForJSONWithURL:(id)url params:(id)params method:(id)method needCommonParams:(BOOL)needCommonParams callback:(id)callback {
+    if (DYYYTryBlockPrivacyNetworkRequest(url, callback)) {
+        return nil;
+    }
+    return %orig;
+}
+
+- (id)requestForJSONWithResponse:(id)url params:(id)params method:(id)method needCommonParams:(BOOL)needCommonParams callback:(id)callback {
+    if (DYYYTryBlockPrivacyNetworkRequest(url, callback)) {
+        return nil;
+    }
+    return %orig;
+}
+
+- (id)requestForBinaryWithURL:(id)url params:(id)params method:(id)method needCommonParams:(BOOL)needCommonParams callback:(id)callback {
+    if (DYYYTryBlockPrivacyNetworkRequest(url, callback)) {
+        return nil;
+    }
+    return %orig;
+}
+
+- (id)requestForBinaryWithResponse:(id)url params:(id)params method:(id)method needCommonParams:(BOOL)needCommonParams callback:(id)callback {
     if (DYYYTryBlockPrivacyNetworkRequest(url, callback)) {
         return nil;
     }
@@ -8066,8 +8209,20 @@ static void DYYYEndLongPressVerticalAdjustment(id owner) {
 
 %end
 
-// 强制启用保存他人头像
+// 强制启用保存他人头像（旧版）
 %hook AFDProfileAvatarFunctionManager
+- (BOOL)shouldShowSaveAvatarItem {
+    BOOL shouldEnable = DYYYGetBool(@"DYYYEnableSaveAvatar");
+    if (shouldEnable) {
+        return YES;
+    }
+    return %orig;
+}
+%end
+
+// 抖音 39.8.0：AFDProfileAvatarFunctionManager 改名为 AWEProfileAvatarFunctionManager，
+// shouldShowSaveAvatarItem 方法仍在。旧 hook 保留，旧版本行为不变。
+%hook AWEProfileAvatarFunctionManager
 - (BOOL)shouldShowSaveAvatarItem {
     BOOL shouldEnable = DYYYGetBool(@"DYYYEnableSaveAvatar");
     if (shouldEnable) {
@@ -9749,13 +9904,30 @@ static BOOL DYYYShouldVerifiedCollapseCommentHeaderModel(id model) {
 
 %end
 
-// 隐藏消息页顶栏头像气泡
+// 隐藏消息页顶栏头像气泡（旧版）
 %hook AFDSkylightCellBubble
 - (void)layoutSubviews {
     if (DYYYGetBool(@"DYYYHideAvatarBubble")) {
         [self removeFromSuperview];
     }
     %orig;
+}
+%end
+
+// 抖音 39.8.0：AFDSkylightCellBubble 整类移除，头像气泡改由
+// AWEIMSkylightCellAvatarContainerComponent 的 avatarContainerView 承载。
+%hook AWEIMSkylightCellAvatarContainerComponent
+- (void)componentDidMounted:(id)context {
+    %orig;
+    if (DYYYGetBool(@"DYYYHideAvatarBubble")) {
+        @try {
+            id container = [self valueForKey:@"avatarContainerView"];
+            if ([container isKindOfClass:[UIView class]]) {
+                ((UIView *)container).hidden = YES;
+            }
+        } @catch (__unused NSException *exception) {
+        }
+    }
 }
 %end
 
@@ -11274,7 +11446,7 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
 }
 %end
 
-// 图文状态栏
+// 图文状态栏（旧版）
 %hook AWEFullPageFeedNewContainerViewController
 - (BOOL)prefersStatusBarHidden {
     if (DYYYGetBool(@"DYYYHideStatusbar")) {
@@ -11285,6 +11457,24 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
     }
     if (class_getInstanceMethod([self class], @selector(prefersStatusBarHidden)) !=
         class_getInstanceMethod([%c(AWEFullPageFeedNewContainerViewController) class], @selector(prefersStatusBarHidden))) {
+        return %orig;
+    }
+    return NO;
+}
+%end
+
+// 抖音 39.8.0：AWEFullPageFeedNewContainerViewController 改名为
+// AWEFullPageFeedContainerViewController（去掉 New）。
+%hook AWEFullPageFeedContainerViewController
+- (BOOL)prefersStatusBarHidden {
+    if (DYYYGetBool(@"DYYYHideStatusbar")) {
+        return YES;
+    }
+    if (DYYYGetBool(@"DYYYHideStatusBarOnClear") && hideButton && hideButton.isElementsHidden) {
+        return YES;
+    }
+    if (class_getInstanceMethod([self class], @selector(prefersStatusBarHidden)) !=
+        class_getInstanceMethod([%c(AWEFullPageFeedContainerViewController) class], @selector(prefersStatusBarHidden))) {
         return %orig;
     }
     return NO;
@@ -11308,7 +11498,7 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
 }
 %end
 
-// 隐藏暂停关键词
+// 隐藏暂停关键词（旧版）
 %hook AWEFeedPauseRelatedWordComponent
 
 - (id)updateViewWithModel:(id)arg0 {
@@ -11348,6 +11538,25 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
     }
 }
 
+%end
+
+// 抖音 39.8.0：AWEFeedPauseRelatedWordComponent 整类移除，暂停推荐词改由
+// AWEFeedPauseVideoRelatedWordView（UIView）直接渲染，从创建与布局两个入口隐藏。
+%hook AWEFeedPauseVideoRelatedWordView
+- (id)initWithFrame:(CGRect)frame wordsStyle:(unsigned long long)wordsStyle {
+    if (DYYYGetBool(@"DYYYHidePauseVideoRelatedWord")) {
+        return nil;
+    }
+    return %orig;
+}
+
+- (void)layoutSubviews {
+    %orig;
+    if (DYYYGetBool(@"DYYYHidePauseVideoRelatedWord")) {
+        self.hidden = YES;
+        [self removeFromSuperview];
+    }
+}
 %end
 
 // 隐藏视频顶部搜索框、隐藏搜索框背景、应用全局透明
@@ -11804,12 +12013,31 @@ static void DYYYHideProfilePostGuideView(UIView *view) {
 
 %end
 
+// 旧版：shouldShowPublishGuide
 %hook AWEProfileTaskCardStyleListCollectionViewCell
 - (BOOL)shouldShowPublishGuide {
     if (DYYYGetBool(@"DYYYHidePostView")) {
         return NO;
     }
     return %orig;
+}
+%end
+
+// 抖音 39.8.0：改名 AWEProfileTaskCardStyleListItemCell，且不再有 shouldShowPublishGuide，
+// 改从「尺寸计算 + 布局」两条路径让发作品引导卡片不可见。
+%hook AWEProfileTaskCardStyleListItemCell
++ (double)cellHeightWithModel:(id)model width:(double)width {
+    if (DYYYGetBool(@"DYYYHidePostView")) {
+        return 0.0;
+    }
+    return %orig;
+}
+
+- (void)layoutSubviews {
+    %orig;
+    if (DYYYGetBool(@"DYYYHidePostView")) {
+        self.hidden = YES;
+    }
 }
 %end
 
@@ -12382,7 +12610,20 @@ static void DYYYHideProfilePostGuideView(UIView *view) {
 }
 %end
 
+// 旧版
 %hook AWEPOILivePurchaseAtmosphereView
+- (void)layoutSubviews {
+    if (DYYYGetBool(@"DYYYHideLiveGoodsMsg") && self.superview) {
+        self.superview.hidden = YES;
+        return;
+    }
+    %orig;
+}
+%end
+
+// 抖音 39.8.0：AWEPOILivePurchaseAtmosphereView 移除，购买氛围条改由
+// IESLLLivePurchaseAtmosphereView 承载。
+%hook IESLLLivePurchaseAtmosphereView
 - (void)layoutSubviews {
     if (DYYYGetBool(@"DYYYHideLiveGoodsMsg") && self.superview) {
         self.superview.hidden = YES;
@@ -13844,7 +14085,7 @@ static BOOL DYYYAwemeModelMatchesConfiguredContentFilters(AWEAwemeModel *aweme,
 }
 %end
 
-// 去除启动视频广告
+// 去除启动视频广告（旧版）
 %hook AWEAwesomeSplashFeedCellOldAccessoryView
 
 // 在方法入口处添加控制逻辑
@@ -13857,6 +14098,35 @@ static BOOL DYYYAwemeModelMatchesConfiguredContentFilters(AWEAwemeModel *aweme,
 	return %orig;
 }
 
+%end
+
+// 抖音 39.8.0：AWEAwesomeSplashFeedCellOldAccessoryView / ddExtraView 均已移除，
+// 启动广告由 AWEAwesomeSplashFeedCell（及竞价版）承载。
+// 与旧 hook 的「返回空视图」思路一致：把 moduleView 置空并从视图树隐藏，
+// 不干预 cell 创建流程，避免 dequeueReusableCell 拿到 nil 导致崩溃。
+%hook AWEAwesomeSplashFeedCell
+- (id)moduleView {
+    if (DYYYGetBool(@"DYYYNoAds")) {
+        return nil;
+    }
+    return %orig;
+}
+
+- (void)didMoveToSuperview {
+    %orig;
+    if (DYYYGetBool(@"DYYYNoAds") && self.superview) {
+        self.hidden = YES;
+    }
+}
+%end
+
+%hook AWEAwesomeBiddingSplashFeedCell
+- (void)didMoveToSuperview {
+    %orig;
+    if (DYYYGetBool(@"DYYYNoAds") && self.superview) {
+        self.hidden = YES;
+    }
+}
 %end
 
 // 屏蔽青少年模式弹窗
@@ -16192,7 +16462,13 @@ static void DYYYHideVideoAIParseBar(UIView *view) {
                          [currentReferString isEqualToString:@"general_search_scan"] || currentReferString == nil || isShowingRelatedMixViewController;
 
     if (!useFullHeight && [currentReferString isEqualToString:@"co_play_watch"]) {
-        Class richContentVCClass = NSClassFromString(@"AWEFriendsImpl.RichContentNewListViewController");
+        // 抖音 39.8.0：模块由 AWEFriendsImpl 迁到 AWEMultiContentImpl。
+        // 旧版名放前面，39.8 名追加在后，双向兼容。
+        Class richContentVCClass = DYYYResolveClassFromNames(@[
+            @"AWEFriendsImpl.RichContentNewListViewController",
+            @"AWEMultiContentImpl.RichContentNewListViewController",
+            @"_TtC19AWEMultiContentImpl32RichContentNewListViewController",
+        ]);
         if (richContentVCClass && [directParentVC isKindOfClass:richContentVCClass]) {
             useFullHeight = YES;
         }
@@ -16488,6 +16764,31 @@ static char kDYYYFeedTableFullScreenAppliedKey;
         [hideButton hideUIElements];
     }
     %orig;
+}
+
+// 抖音 39.8.0：AWEFeedContainerViewController 的 aweme:currentIndexWillChange: /
+// aweme:currentIndexDidChange: 已移除，改用 cell 的展示回调维持清屏状态并同步当前作品。
+- (void)willDisplay {
+    %orig;
+    if (hideButton && hideButton.isElementsHidden) {
+        [hideButton hideUIElements];
+    }
+    DYYYScheduleCurrentAwemeTracking(self, nil);
+}
+
+- (void)configWithModel:(id)model {
+    %orig;
+    if (hideButton && hideButton.isElementsHidden) {
+        [hideButton hideUIElements];
+    }
+    DYYYScheduleCurrentAwemeTracking(model, nil);
+}
+
+- (void)didEndDisplaying {
+    %orig;
+    if (hideButton && hideButton.isElementsHidden) {
+        [hideButton hideUIElements];
+    }
 }
 %end
 
@@ -17447,7 +17748,7 @@ static void DYYYRemoveAppLifecycleObservers(void) {
 }
 %end
 
-// 移除极速版我的片面红包横幅
+// 移除极速版我的片面红包横幅（旧版）
 %hook AWELuckyCatBannerView
 - (id)initWithFrame:(CGRect)frame {
     return nil;
@@ -17455,6 +17756,36 @@ static void DYYYRemoveAppLifecycleObservers(void) {
 
 - (id)init {
     return nil;
+}
+%end
+
+// 抖音 39.8.0：AWELuckyCatBannerView 移除，个人页红包横幅改为
+// AWEProfileHeaderLuckyCatBannerCell + AWEProfileHeaderLuckyCatBannerSectionController。
+// SectionController 返回 CGSizeZero 已让 cell 不占位，这里再从视图层兜底隐藏。
+%hook AWEProfileHeaderLuckyCatBannerCell
+- (void)didMoveToSuperview {
+    %orig;
+    if (self.superview) {
+        self.hidden = YES;
+    }
+}
+
+- (void)layoutSubviews {
+    %orig;
+    [self removeFromSuperview];
+}
+%end
+
+%hook AWEProfileHeaderLuckyCatBannerSectionController
+- (CGSize)sizeForItemAtIndex:(NSInteger)index model:(id)model collectionViewSize:(CGSize)size {
+    return CGSizeZero;
+}
+
+- (void)configCell:(id)cell index:(NSInteger)index model:(id)model {
+    %orig;
+    if ([cell isKindOfClass:[UIView class]]) {
+        ((UIView *)cell).hidden = YES;
+    }
 }
 %end
 
@@ -17770,6 +18101,11 @@ static NSString *const kHideRecentUsersKey = @"DYYYHideSidebarRecentUsers";
         if (!commentHeaderSectionControllerClass) {
             commentHeaderSectionControllerClass =
                 objc_getClass("_TtC30AWECommentPanelHeaderSwiftImpl40CommentPanelHeaderSectionController");
+        }
+        // 抖音 39.8.0：mangled 编号 40 -> 35
+        if (!commentHeaderSectionControllerClass) {
+            commentHeaderSectionControllerClass =
+                objc_getClass("_TtC30AWECommentPanelHeaderSwiftImpl35CommentPanelHeaderSectionController");
         }
         if (!commentHeaderSectionControllerClass) {
             commentHeaderSectionControllerClass =
