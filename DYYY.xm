@@ -17946,6 +17946,110 @@ static NSString *const kHideRecentUsersKey = @"DYYYHideSidebarRecentUsers";
 
 %end
 
+
+// 移植自 DYYY_Re：移除发布评论后出现的「去发布作品」引导入口（DYYYHideCommentPublishWork）
+static void DYYYHidePublishWorkGuideInView(UIView *rootView) {
+    if (!rootView) {
+        return;
+    }
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:rootView];
+    NSInteger visited = 0;
+    const NSInteger maxNodes = 260;
+
+    while (queue.count > 0 && visited < maxNodes) {
+        UIView *v = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        visited++;
+
+        NSString *text = nil;
+        if ([v isKindOfClass:[UILabel class]]) {
+            text = ((UILabel *)v).text;
+        } else if ([v isKindOfClass:[UIButton class]]) {
+            text = [(UIButton *)v currentTitle];
+        }
+        if (text.length == 0) {
+            text = v.accessibilityLabel;
+        }
+        if (text.length > 0 && [text containsString:@"去发布作品"]) {
+            v.hidden = YES;
+            v.alpha = 0.0;
+            UIView *parent = v.superview;
+            if (parent && parent != rootView &&
+                parent.bounds.size.width > 0 && parent.bounds.size.width < 150.0 &&
+                parent.bounds.size.height > 0 && parent.bounds.size.height <= 38.0) {
+                parent.hidden = YES;
+                parent.alpha = 0.0;
+            }
+            continue;
+        }
+        for (UIView *sub in v.subviews) {
+            [queue addObject:sub];
+        }
+    }
+}
+
+%group DYYYCommentPublishGuideComponentGroup
+%hook AWECommentPanelListSwiftImpl_CommentCellAwemePublishGuideComponent
+
+- (id)buildVirtualView:(id)view {
+    if (DYYYGetBool(@"DYYYHideCommentPublishWork")) {
+        return nil;
+    }
+    return %orig;
+}
+
+%end
+%end
+
+%group DYYYCommentPublishLabelComponentGroup
+%hook AWECommentPanelListSwiftImpl_CommentCellPublishLabelComponent
+
+- (id)buildVirtualView:(id)view {
+    if (DYYYGetBool(@"DYYYHideCommentPublishWork")) {
+        return nil;
+    }
+    return %orig;
+}
+
+%end
+%end
+
+%group DYYYCommentNoticePublishLabelComponentGroup
+%hook AWECommentSwiftBizUI_TemplateCellBizNoitcePublishLabelComponent
+
+- (id)buildVirtualView:(id)view {
+    if (DYYYGetBool(@"DYYYHideCommentPublishWork")) {
+        return nil;
+    }
+    return %orig;
+}
+
+%end
+%end
+
+// 兜底：评论区 Cell 布局时扫描隐藏「去发布作品」入口
+%hook UICollectionReusableView
+
+- (void)layoutSubviews {
+    %orig;
+    if (!DYYYGetBoolCached(@"DYYYHideCommentPublishWork")) {
+        return;
+    }
+    NSString *clsName = NSStringFromClass([self class]);
+    BOOL isCommentView = ([clsName containsString:@"Comment"] || [clsName containsString:@"comment"]);
+    if (!isCommentView) {
+        UIViewController *vc = [DYYYUtils firstAvailableViewControllerFromView:self];
+        if (vc) {
+            NSString *vcName = NSStringFromClass([vc class]);
+            isCommentView = ([vcName containsString:@"Comment"] || [vcName containsString:@"comment"]);
+        }
+    }
+    if (isCommentView) {
+        DYYYHidePublishWorkGuideInView(self);
+    }
+}
+
+%end
 %ctor {
     [DYYYLoginBypassManager configureInitialStateIfNeeded];
 
@@ -18033,6 +18137,24 @@ static NSString *const kHideRecentUsersKey = @"DYYYHideSidebarRecentUsers";
     Class interactionBaseLabelClass = objc_getClass("AWECommentSwiftBizUI.CommentInteractionBaseLabel");
     if (interactionBaseLabelClass) {
         %init(DYYYCommentExactTimeGroup, AWECommentSwiftBizUI_CommentInteractionBaseLabel = interactionBaseLabelClass);
+    }
+
+    Class commentPublishGuideClass = objc_getClass("_TtCV28AWECommentPanelListSwiftImpl6NEWAPI37CommentCellAwemePublishGuideComponent")
+                                         ?: objc_getClass("AWECommentPanelListSwiftImpl.NEWAPI.CommentCellAwemePublishGuideComponent");
+    if (commentPublishGuideClass) {
+        %init(DYYYCommentPublishGuideComponentGroup, AWECommentPanelListSwiftImpl_CommentCellAwemePublishGuideComponent = commentPublishGuideClass);
+    }
+
+    Class commentPublishLabelClass = objc_getClass("_TtCV28AWECommentPanelListSwiftImpl6NEWAPI32CommentCellPublishLabelComponent")
+                                         ?: objc_getClass("AWECommentPanelListSwiftImpl.NEWAPI.CommentCellPublishLabelComponent");
+    if (commentPublishLabelClass) {
+        %init(DYYYCommentPublishLabelComponentGroup, AWECommentPanelListSwiftImpl_CommentCellPublishLabelComponent = commentPublishLabelClass);
+    }
+
+    Class commentNoticePublishLabelClass = objc_getClass("AWECommentSwiftBizUI.TemplateCellBizNoitcePublishLabelComponent")
+                                               ?: objc_getClass("_TtC20AWECommentSwiftBizUI42TemplateCellBizNoitcePublishLabelComponent");
+    if (commentNoticePublishLabelClass) {
+        %init(DYYYCommentNoticePublishLabelComponentGroup, AWECommentSwiftBizUI_TemplateCellBizNoitcePublishLabelComponent = commentNoticePublishLabelClass);
     }
 
     Class imMenuComponentClass = objc_getClass("AWEIMCustomMenuComponent");
